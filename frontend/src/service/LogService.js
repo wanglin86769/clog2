@@ -66,7 +66,7 @@ export default class LogService {
 			responseType: 'blob',
 			timeout: 0
 		}).then(res => {
-			const ext = format === 'docx' ? 'docx' : 'xlsx';
+			const ext = format === 'docx' ? 'docx' : (format === 'csv' ? 'csv' : 'xlsx');
 			const now = new Date();
 			const yyyy = now.getFullYear();
 			const mm = String(now.getMonth() + 1).padStart(2, '0');
@@ -84,7 +84,7 @@ export default class LogService {
 			responseType: 'blob',
 			timeout: 0
 		}).then(res => {
-			const ext = format === 'docx' ? 'docx' : 'xlsx';
+			const ext = format === 'docx' ? 'docx' : (format === 'csv' ? 'csv' : 'xlsx');
 			const now = new Date();
 			const yyyy = now.getFullYear();
 			const mm = String(now.getMonth() + 1).padStart(2, '0');

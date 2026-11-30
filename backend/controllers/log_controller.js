@@ -400,7 +400,7 @@ exports.exportLogs = async (req, res, next) => {
     }
 
     const format = (req.query.format || 'xlsx').toLowerCase();
-    if(format !== 'xlsx' && format !== 'docx') {
+    if(format !== 'xlsx' && format !== 'docx' && format !== 'csv') {
         return res.status(400).json({ message: 'Unsupported export format.' });
     }
 
@@ -495,6 +495,8 @@ exports.exportLogs = async (req, res, next) => {
 
         if(format === 'docx') {
             await logExport.writeWord(res, results, filename, logbookDoc.name);
+        } else if(format === 'csv') {
+            await logExport.writeCsv(res, results, filename);
         } else {
             await logExport.writeExcel(res, results, filename);
         }
@@ -587,7 +589,7 @@ async function listAllLogbooksForExport() {
 
 exports.exportAllLogs = async (req, res, next) => {
     const format = (req.query.format || 'xlsx').toLowerCase();
-    if (format !== 'xlsx' && format !== 'docx') {
+    if (format !== 'xlsx' && format !== 'docx' && format !== 'csv') {
         return res.status(400).json({ message: 'Unsupported export format.' });
     }
 
@@ -606,6 +608,8 @@ exports.exportAllLogs = async (req, res, next) => {
         const filename = logExport.buildExportAllFilename(format);
         if (format === 'docx') {
             await logExport.writeWordAll(res, sections, filename);
+        } else if (format === 'csv') {
+            await logExport.writeCsvAll(res, sections, filename);
         } else {
             await logExport.writeExcelAll(res, sections, filename);
         }

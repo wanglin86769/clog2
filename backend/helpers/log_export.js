@@ -60,15 +60,20 @@ function formatDateForFilename(value) {
 }
 
 
+function getExportExtension(format) {
+    if (format === 'docx') return 'docx';
+    if (format === 'csv') return 'csv';
+    return 'xlsx';
+}
+
+
 function buildExportFilename(format) {
-    const ext = format === 'docx' ? 'docx' : 'xlsx';
-    return `clog_export_${formatDateForFilename()}.${ext}`;
+    return `clog_export_${formatDateForFilename()}.${getExportExtension(format)}`;
 }
 
 
 function buildExportAllFilename(format) {
-    const ext = format === 'docx' ? 'docx' : 'xlsx';
-    return `clog_export_all_${formatDateForFilename()}.${ext}`;
+    return `clog_export_all_${formatDateForFilename()}.${getExportExtension(format)}`;
 }
 
 
@@ -141,6 +146,86 @@ function toExportRow(log) {
         description: stripHtml(log.description),
         attachments: getAttachmentNames(log),
     };
+}
+
+
+function escapeCsvField(value) {
+    const text = value == null ? '' : String(value);
+    // Always quote every field for stable Excel/CSV parsing.
+    return `"${text.replace(/"/g, '""')}"`;
+}
+
+
+function toCsvLine(fields) {
+    return fields.map(escapeCsvField).join(',') + '\r\n';
+}
+
+
+async function writeCsv(res, logs, filename) {
+    setDownloadHeaders(res, filename, 'text/csv; charset=utf-8');
+    res.write('\uFEFF');
+    res.write(toCsvLine([
+        'Created At',
+        'Author',
+        'Email',
+        'Category',
+        'Tags',
+        'Title',
+        'Description',
+        'Attachments',
+    ]));
+
+    for (const log of logs) {
+        const row = toExportRow(log);
+        res.write(toCsvLine([
+            row.createdAt,
+            row.author,
+            row.email,
+            row.category,
+            row.tags,
+            row.title,
+            row.description,
+            row.attachments,
+        ]));
+    }
+
+    res.end();
+}
+
+
+async function writeCsvAll(res, sections, filename) {
+    setDownloadHeaders(res, filename, 'text/csv; charset=utf-8');
+    res.write('\uFEFF');
+    res.write(toCsvLine([
+        'Logbook',
+        'Created At',
+        'Author',
+        'Email',
+        'Category',
+        'Tags',
+        'Title',
+        'Description',
+        'Attachments',
+    ]));
+
+    for (const section of sections) {
+        for (const log of section.logs) {
+            const row = toExportRow(log);
+            res.write(toCsvLine([
+                section.name || '',
+                row.createdAt,
+                row.author,
+                row.email,
+                row.category,
+                row.tags,
+                row.title,
+                row.description,
+                row.attachments,
+            ]));
+        }
+    }
+
+    res.end();
 }
 
 
@@ -468,6 +553,8 @@ module.exports = {
     loadAttachmentNames,
     writeExcel,
     writeExcelAll,
+    writeCsv,
+    writeCsvAll,
     writeWord,
     writeWordAll,
 };
