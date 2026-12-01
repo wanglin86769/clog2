@@ -40,7 +40,8 @@
 					<div v-if="isAdmin" style="margin-top: 1.2em; text-align: center;">
 						<Button :label="$t('home_export_all_excel')" icon="pi pi-file-excel" class="p-button-warning" style="margin-right: 10px" :loading="exporting" :disabled="exporting" @click="onExportAll('xlsx')" />
 						<Button :label="$t('home_export_all_word')" icon="pi pi-file-word" class="p-button-warning" style="margin-right: 10px" :loading="exporting" :disabled="exporting" @click="onExportAll('docx')" />
-						<Button :label="$t('home_export_all_csv')" icon="pi pi-file" class="p-button-warning" :loading="exporting" :disabled="exporting" @click="onExportAll('csv')" />
+						<Button :label="$t('home_export_all_csv')" icon="pi pi-file" class="p-button-warning" style="margin-right: 10px" :loading="exporting" :disabled="exporting" @click="onExportAll('csv')" />
+						<Button :label="$t('home_export_all_pdf')" icon="pi pi-file-pdf" class="p-button-warning" :loading="exporting" :disabled="exporting" @click="onExportAll('pdf')" />
 					</div>
 				</div>
 			</div>

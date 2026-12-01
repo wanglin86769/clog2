@@ -1,6 +1,7 @@
 const path = require('path');
 const fs = require('fs-extra');
 const ExcelJS = require('exceljs');
+const PDFDocument = require('pdfkit');
 const {
     Document,
     Packer,
@@ -15,6 +16,10 @@ const {
     VerticalAlign,
 } = require('docx');
 const moment = require('moment');
+
+const FONT_DIR = path.join(__dirname, '../assets/fonts');
+const FONT_REGULAR = path.join(FONT_DIR, 'NotoSansSC-Regular.ttf');
+const FONT_BOLD = path.join(FONT_DIR, 'NotoSansSC-Bold.ttf');
 
 // docx sizes are in half-points: 24 = 12pt, 28 = 14pt, 36 = 18pt
 const FONT_TITLE = 36;
@@ -63,6 +68,7 @@ function formatDateForFilename(value) {
 function getExportExtension(format) {
     if (format === 'docx') return 'docx';
     if (format === 'csv') return 'csv';
+    if (format === 'pdf') return 'pdf';
     return 'xlsx';
 }
 
@@ -546,6 +552,231 @@ async function writeWordAll(res, sections, filename) {
 }
 
 
+function ensurePdfFonts() {
+    if (!fs.existsSync(FONT_REGULAR)) {
+        throw new Error(`PDF font not found: ${FONT_REGULAR}`);
+    }
+    if (!fs.existsSync(FONT_BOLD)) {
+        throw new Error(`PDF font not found: ${FONT_BOLD}`);
+    }
+}
+
+
+function createPdfDocument(res, filename) {
+    ensurePdfFonts();
+    setDownloadHeaders(res, filename, 'application/pdf');
+
+    const doc = new PDFDocument({
+        size: 'A4',
+        margins: { top: 50, bottom: 50, left: 40, right: 40 },
+        autoFirstPage: true,
+        bufferPages: false,
+    });
+
+    doc.registerFont('NotoSans', FONT_REGULAR);
+    doc.registerFont('NotoSans-Bold', FONT_BOLD);
+    doc.pipe(res);
+    return doc;
+}
+
+
+function pdfPageBottom(doc) {
+    return doc.page.height - doc.page.margins.bottom;
+}
+
+
+function ensurePdfSpace(doc, neededHeight) {
+    if (doc.y + neededHeight > pdfPageBottom(doc)) {
+        doc.addPage();
+    }
+}
+
+
+function drawPdfWrappedText(doc, text, x, y, width, options = {}) {
+    const {
+        font = 'NotoSans',
+        fontSize = 11,
+        color = '#000000',
+        align = 'left',
+        lineGap = 2,
+    } = options;
+
+    const content = text == null || text === '' ? ' ' : String(text);
+    doc.font(font).fontSize(fontSize).fillColor(color);
+    const height = doc.heightOfString(content, { width, align, lineGap });
+    doc.text(content, x, y, { width, align, lineGap });
+    return height;
+}
+
+
+function drawPdfTableRow(doc, label, value, labelWidth, valueWidth, options = {}) {
+    const {
+        labelFont = 'NotoSans-Bold',
+        valueFont = 'NotoSans',
+        fontSize = 11,
+        padding = 6,
+        borderColor = '#999999',
+        labelBg = '#F5F5F5',
+    } = options;
+
+    const contentWidthLabel = labelWidth - padding * 2;
+    const contentWidthValue = valueWidth - padding * 2;
+    const labelText = label == null || label === '' ? ' ' : String(label);
+    const valueText = value == null || value === '' ? ' ' : String(value);
+
+    doc.font(labelFont).fontSize(fontSize);
+    const labelHeight = doc.heightOfString(labelText, { width: contentWidthLabel, lineGap: 2 });
+    doc.font(valueFont).fontSize(fontSize);
+    const valueHeight = doc.heightOfString(valueText, { width: contentWidthValue, lineGap: 2 });
+    const rowHeight = Math.max(labelHeight, valueHeight) + padding * 2;
+
+    ensurePdfSpace(doc, rowHeight + 2);
+
+    const x = doc.page.margins.left;
+    const y = doc.y;
+
+    doc.save();
+    doc.rect(x, y, labelWidth, rowHeight).fillAndStroke(labelBg, borderColor);
+    doc.rect(x + labelWidth, y, valueWidth, rowHeight).stroke(borderColor);
+    doc.restore();
+
+    drawPdfWrappedText(doc, labelText, x + padding, y + padding, contentWidthLabel, {
+        font: labelFont,
+        fontSize,
+    });
+    drawPdfWrappedText(doc, valueText, x + labelWidth + padding, y + padding, contentWidthValue, {
+        font: valueFont,
+        fontSize,
+    });
+
+    doc.y = y + rowHeight;
+}
+
+
+function drawPdfLogTable(doc, row) {
+    const pageWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+    const labelWidth = Math.floor(pageWidth * 0.24);
+    const valueWidth = pageWidth - labelWidth;
+    const fields = [
+        ['Created At', row.createdAt],
+        ['Author', row.author],
+        ['Email', row.email],
+        ['Category', row.category],
+        ['Tags', row.tags],
+        ['Title', row.title],
+        ['Description', row.description],
+        ['Attachments', row.attachments],
+    ];
+
+    for (const [label, value] of fields) {
+        drawPdfTableRow(doc, label, value, labelWidth, valueWidth);
+    }
+}
+
+
+function drawPdfDocumentTitle(doc, title) {
+    ensurePdfSpace(doc, 40);
+    doc.font('NotoSans-Bold').fontSize(18).fillColor('#1D95F3');
+    doc.text(title || 'Log Export', { align: 'center' });
+    doc.moveDown(0.4);
+    doc.font('NotoSans').fontSize(11).fillColor('#333333');
+    doc.text(`Exported at ${formatDateTime(new Date())}`, { align: 'left' });
+    doc.moveDown(0.8);
+}
+
+
+function drawPdfLogbookHeading(doc, name) {
+    ensurePdfSpace(doc, 36);
+    doc.moveDown(0.4);
+    doc.font('NotoSans-Bold').fontSize(16).fillColor('#1D95F3');
+    doc.text(name || '(Untitled logbook)');
+    const lineY = doc.y + 2;
+    doc.moveTo(doc.page.margins.left, lineY)
+        .lineTo(doc.page.width - doc.page.margins.right, lineY)
+        .strokeColor('#1D95F3')
+        .lineWidth(1)
+        .stroke();
+    doc.moveDown(0.8);
+}
+
+
+function drawPdfLogEntry(doc, log, index) {
+    const row = toExportRow(log);
+    ensurePdfSpace(doc, 28);
+    doc.moveDown(0.3);
+    doc.font('NotoSans-Bold').fontSize(13).fillColor('#1D95F3');
+    doc.text(`${index + 1}. ${row.title || '(Untitled)'}`);
+    doc.moveDown(0.3);
+    drawPdfLogTable(doc, row);
+}
+
+
+function finalizePdf(doc, res) {
+    return new Promise((resolve, reject) => {
+        let settled = false;
+        const done = () => {
+            if (settled) return;
+            settled = true;
+            resolve();
+        };
+
+        doc.on('error', reject);
+        if (res && typeof res.on === 'function') {
+            res.on('finish', done);
+            res.on('error', reject);
+            // Some environments emit 'close' without 'finish'.
+            res.on('close', done);
+        } else {
+            doc.on('end', done);
+        }
+        doc.end();
+    });
+}
+
+
+async function writePdf(res, logs, filename, logbookName) {
+    const doc = createPdfDocument(res, filename);
+    drawPdfDocumentTitle(doc, logbookName || 'Log Export');
+
+    if (!logs.length) {
+        doc.font('NotoSans').fontSize(11).fillColor('#000000');
+        doc.text('No logs matched the current filters.');
+    } else {
+        logs.forEach((log, index) => {
+            drawPdfLogEntry(doc, log, index);
+        });
+    }
+
+    await finalizePdf(doc, res);
+}
+
+
+async function writePdfAll(res, sections, filename) {
+    const doc = createPdfDocument(res, filename);
+    drawPdfDocumentTitle(doc, 'All Logbooks');
+
+    if (!sections.length) {
+        doc.font('NotoSans').fontSize(11).fillColor('#000000');
+        doc.text('No logbooks were found.');
+    } else {
+        sections.forEach((section) => {
+            drawPdfLogbookHeading(doc, section.name);
+            if (!section.logs || !section.logs.length) {
+                doc.font('NotoSans').fontSize(11).fillColor('#666666');
+                doc.text('No logs.');
+                doc.moveDown(0.5);
+                return;
+            }
+            section.logs.forEach((log, index) => {
+                drawPdfLogEntry(doc, log, index);
+            });
+        });
+    }
+
+    await finalizePdf(doc, res);
+}
+
+
 module.exports = {
     stripHtml,
     buildExportFilename,
@@ -557,4 +788,6 @@ module.exports = {
     writeCsvAll,
     writeWord,
     writeWordAll,
+    writePdf,
+    writePdfAll,
 };

@@ -536,6 +536,11 @@ export default {
 					label: this.$t('logbook_export_csv'),
 					icon: 'pi pi-file',
 					command: () => this.onExport('csv')
+				},
+				{
+					label: this.$t('logbook_export_pdf'),
+					icon: 'pi pi-file-pdf',
+					command: () => this.onExport('pdf')
 				}
 			];
 		},

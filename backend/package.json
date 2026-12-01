@@ -26,6 +26,7 @@
     "mongoose": "^7.6.11",
     "multer": "^1.4.5-lts.1",
     "nodemailer": "^6.9.1",
+    "pdfkit": "^0.21.0",
     "smtp-client": "^0.4.0"
   },
   "devDependencies": {
