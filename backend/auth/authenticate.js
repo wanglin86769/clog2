@@ -139,8 +139,14 @@ router.post('/ldap', async function(req, res, next) {
     }
 
     try {
+        // Clog stores users by email; LDAP login uses uid, then maps to directory mail.
+        let email = user[ldapConfig.emailAttribute];
+        if (!email) {
+            return res.status(500).json({message: "LDAP user has no mail attribute; cannot create or match a Clog account."});
+        }
+
         let jwtUser = {};
-        let currentUser = await User.findOne({email: user[ldapConfig.emailAttribute]});
+        let currentUser = await User.findOne({email: email});
         if(currentUser) {
             jwtUser.name = currentUser.name;
             jwtUser.email = currentUser.email;
@@ -148,7 +154,7 @@ router.post('/ldap', async function(req, res, next) {
         } else {
             let newUser = {
                 name: user[ldapConfig.displayNameAttribute],
-                email: user[ldapConfig.emailAttribute],
+                email: email,
                 admin: false
             }
             let createdUser = await User.create(newUser);
@@ -164,8 +170,8 @@ router.post('/ldap', async function(req, res, next) {
         });
         res.status(200).send({ auth: true, token: token, user: jwtUser });
 
-        // Update last login time
-        await updateLoginTime(username);
+        // Update last login time by directory mail (not uid + defaultEmailSuffix)
+        await updateLoginTime(email);
     } catch(error) {
         console.log(error);
         return res.status(500).json({message: error});
