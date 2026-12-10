@@ -10,6 +10,9 @@ let UserSchema = new Schema({
         type: String,
         required: true
     },
+    ldapUid: {
+        type: String
+    },
     admin: Boolean,
     lastLoginAt: Date,
     thisLoginAt: Date,

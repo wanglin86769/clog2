@@ -145,9 +145,12 @@ router.post('/ldap', async function(req, res, next) {
             return res.status(500).json({message: "LDAP user has no mail attribute; cannot create or match a Clog account."});
         }
 
+        let ldapUid = user[ldapConfig.usernameAttribute] || username;
+
         let jwtUser = {};
         let currentUser = await User.findOne({email: email});
         if(currentUser) {
+            // Existing users: do not update ldapUid
             jwtUser.name = currentUser.name;
             jwtUser.email = currentUser.email;
             jwtUser.admin = currentUser.admin;
@@ -155,6 +158,7 @@ router.post('/ldap', async function(req, res, next) {
             let newUser = {
                 name: user[ldapConfig.displayNameAttribute],
                 email: email,
+                ldapUid: ldapUid,
                 admin: false
             }
             let createdUser = await User.create(newUser);

@@ -7,6 +7,7 @@
     "global_no": "No",
     "global_message": "Message",
     "global_email": "Email",
+    "global_ldap_uid": "LDAP UID",
     "global_name": "Name",
     "global_admin": "Admin",
     "global_members": "Access Member",
@@ -197,7 +198,7 @@
 
 
     "usermanagement_title": "User Management",
-    "usermanagement_search": "Keyword",
+    "usermanagement_search": "Name, email, LDAP UID",
     "usermanagement_create_user": "Create User",
     "usermanagement_edit_user": "Edit User",
     "usermanagement_delete_user_prompt": "Are you sure you want to delete the following user??",

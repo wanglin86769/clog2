@@ -41,6 +41,11 @@
 							{{slotProps.data.email}}
 						</template>
 					</Column>
+					<Column field="ldapUid" :header="$t('global_ldap_uid')" :sortable="true">
+						<template #body="slotProps">
+							{{slotProps.data.ldapUid}}
+						</template>
+					</Column>
 					<Column field="admin" :header="$t('global_admin')" :sortable="true">
 						<template #body="slotProps">
 							<span v-if="slotProps.data.admin===true">{{ $t('global_yes') }}</span>

@@ -22,7 +22,8 @@ exports.findAll = async (req, res, next) => {
                 query['$and'] = [{
                     $or: [
                         { name: { "$regex": value, "$options": "i" } },
-                        { email: { "$regex": value, "$options": "i" } }
+                        { email: { "$regex": value, "$options": "i" } },
+                        { ldapUid: { "$regex": value, "$options": "i" } }
                     ]
                 }];
                 break;

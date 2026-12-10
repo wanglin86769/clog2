@@ -7,6 +7,7 @@
     "global_no": "否",
     "global_message": "消息确认",
     "global_email": "邮箱",
+    "global_ldap_uid": "LDAP UID",
     "global_name": "姓名",
     "global_admin": "管理员",
     "global_members": "访问成员",
@@ -197,7 +198,7 @@
 
 
     "usermanagement_title": "用户权限",
-    "usermanagement_search": "姓名、邮箱",
+    "usermanagement_search": "姓名、邮箱、LDAP UID",
     "usermanagement_create_user": "新建用户",
     "usermanagement_edit_user": "编辑用户",
     "usermanagement_delete_user_prompt": "确定要删除如下用户吗?",
