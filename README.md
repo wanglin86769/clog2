@@ -19,7 +19,7 @@
 
 * PrimeVue: 3.26.1
 * Vue.js: 3.2.47
-* Node.js: 16.19.0
+* Node.js: 22.x (22 or newer required; `ldap-authentication@4` used for LDAP login depends on Node ≥ 22)
 * MongoDB: 6.0.3
 
 ![Alt text](docs/screenshots/software_environment.png?raw=true "Title")

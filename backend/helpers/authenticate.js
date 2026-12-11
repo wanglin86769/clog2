@@ -3,8 +3,8 @@ const { authenticate } = require('ldap-authentication');
 const { SMTPClient } = require('smtp-client');
 const loginConfig = require('../config/login.js');
 const smtpConfig = require('../config/smtp.js');
-const ldapConfig = require('../config/ldap.js');
 const Account = require('../models/account_model.js');
+const { buildLdapAuthOptions } = require('./ldap_auth_options.js');
 
 
 // Authenticate via local MongoDB database
@@ -27,33 +27,22 @@ async function loginLocal(username, password) {
 }
 
 
-// Authenticate via LDAP directory service
+// Authenticate via LDAP (search-bind then user bind; same options as Web LDAP login)
 async function loginLDAP(username, password) {
     if (!username || !password) {
         return false;
     }
 
-    // Remove email suffix if including "@"
-    username = username.includes('@') ? username.split('@')[0] : username;
-
-    // auth with admin
-    let options = {
-        ldapOpts: {
-            url: ldapConfig.url,
-            // tlsOptions: { rejectUnauthorized: false }
-        },
-        adminDn: ldapConfig.adminDn,
-        adminPassword: ldapConfig.adminPassword,
-        userSearchBase: ldapConfig.userSearchBase,
-        usernameAttribute: ldapConfig.usernameAttribute,
-        username: username,
-        userPassword: password,
-        // starttls: false
+    let options;
+    try {
+        options = buildLdapAuthOptions(username, password);
+    } catch (error) {
+        console.log(error);
+        return false;
     }
 
-    let user;
     try {
-        user = await authenticate(options);
+        await authenticate(options);
         return true;
     } catch(error) {
         console.log(error);

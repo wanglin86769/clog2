@@ -8,6 +8,7 @@ const { authenticate } = require('ldap-authentication');
 const jwtConfig = require('../config/jwt.js');
 const loginConfig = require('../config/login.js');
 const ldapConfig = require('../config/ldap.js');
+const { buildLdapAuthOptions } = require('../helpers/ldap_auth_options.js');
 const Account = require('../models/account_model.js');
 const User = require('../models/user_model.js');
 
@@ -105,29 +106,23 @@ router.post('/ldap', async function(req, res, next) {
     }
 
     let username = req.body.username;
-    let password = req.body.password
+    let password = req.body.password;
 
     if (!username || !password) {
         return res.status(401).send({ auth: false, token: null, message: "Username and password cannot be empty." });
     }
 
-    // auth with regular user
-    let options = {
-        ldapOpts: {
-            url: ldapConfig.url,
-            // tlsOptions: { rejectUnauthorized: false }
-        },
-        adminDn: ldapConfig.adminDn,
-        adminPassword: ldapConfig.adminPassword,
-        userSearchBase: ldapConfig.userSearchBase,
-        usernameAttribute: ldapConfig.usernameAttribute,
-        username: username,
-        userPassword: password,
-        // starttls: false
+    let options;
+    try {
+        options = buildLdapAuthOptions(username, password);
+    } catch (error) {
+        console.log(error);
+        return res.status(500).json({message: error.message || "LDAP configuration error."});
     }
 
     let user;
     try {
+        // Search-bind account finds the user DN, then bind with user password (GlassFish-style).
         user = await authenticate(options);
         if(!user) {
             return res.status(401).send({ auth: false, token: null, message: "No user detail returned from LDAP server." });
@@ -145,7 +140,7 @@ router.post('/ldap', async function(req, res, next) {
             return res.status(500).json({message: "LDAP user has no mail attribute; cannot create or match a Clog account."});
         }
 
-        let ldapUid = user[ldapConfig.usernameAttribute] || username;
+        let ldapUid = user[ldapConfig.uidAttribute] || username;
 
         let jwtUser = {};
         let currentUser = await User.findOne({email: email});
